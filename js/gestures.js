@@ -10,9 +10,8 @@ import { CONFIG, STATE } from './config.js';
 import { particleSystem } from './particle.js';
 import { setStatus, setDebug } from './ui.js';
 
-const WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm';
-const MODEL_PATH =
-    'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const WASM_PATH = './vendor/mediapipe/wasm';
+const MODEL_PATH = './vendor/models/hand_landmarker.task';
 
 const MODE_LABEL = {
     TREE: '握拳 · 聚成树',

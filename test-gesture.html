@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手势自检</title>
+<style>
+    body { margin: 0; padding: 16px; background: #050d1a; color: #fceea7;
+           font: 13px/1.75 ui-monospace, Menlo, Consolas, monospace; }
+    h1 { font-size: 16px; margin: 0 0 12px; letter-spacing: 2px; }
+    #log { white-space: pre-wrap; word-break: break-word; }
+    .ok { color: #7fe08a; }
+    .bad { color: #ff7a7a; }
+    .dim { color: #8a8578; }
+    hr { border: 0; border-top: 1px solid #232a38; margin: 12px 0; }
+</style>
+</head>
+<body>
+<h1>手势自检</h1>
+<div id="log"></div>
+
+<script type="module">
+const logEl = document.getElementById('log');
+const log = (text, cls = '') => {
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = text + '\n';
+    logEl.appendChild(span);
+};
+const since = (t0) => ((performance.now() - t0) / 1000).toFixed(1) + 's';
+
+log('环境');
+log('  UA: ' + navigator.userAgent, 'dim');
+log('  https: ' + location.protocol + '  secureContext=' + window.isSecureContext);
+log('  mediaDevices: ' + (navigator.mediaDevices ? '有' : '没有'), navigator.mediaDevices ? '' : 'bad');
+log('  coarse pointer: ' + matchMedia('(pointer: coarse)').matches);
+log('  内存: ' + (navigator.deviceMemory || '?') + 'GB  CPU: ' + (navigator.hardwareConcurrency || '?') + '核');
+log('');
+
+const WASM = './vendor/mediapipe/wasm';
+const MODEL = './vendor/models/hand_landmarker.task';
+
+let t = performance.now();
+try {
+    log('1) 加载 tasks-vision 模块 …');
+    const { FilesetResolver, HandLandmarker } = await import('./vendor/mediapipe/tasks-vision.mjs');
+    log('   ✅ 模块就绪 (' + since(t) + ')', 'ok');
+
+    t = performance.now();
+    log('2) 解析 wasm 文件集 …');
+    const vision = await FilesetResolver.forVisionTasks(WASM);
+    log('   ✅ wasm 就绪 (' + since(t) + ')', 'ok');
+
+    const opts = (delegate) => ({
+        baseOptions: { modelAssetPath: MODEL, delegate },
+        runningMode: 'VIDEO',
+        numHands: 1,
+    });
+
+    t = performance.now();
+    log('3) 创建识别器 · GPU 模式 …');
+    let landmarker = null;
+    try {
+        landmarker = await HandLandmarker.createFromOptions(vision, opts('GPU'));
+        log('   ✅ GPU 成功 (' + since(t) + ')', 'ok');
+    } catch (gpuErr) {
+        log('   ❌ GPU 失败 (' + since(t) + ')：' + (gpuErr && gpuErr.message), 'bad');
+        t = performance.now();
+        log('   改试 CPU 模式 …');
+        landmarker = await HandLandmarker.createFromOptions(vision, opts('CPU'));
+        log('   ✅ CPU 成功 (' + since(t) + ')', 'ok');
+    }
+
+    t = performance.now();
+    log('4) 申请摄像头 …');
+    if (!navigator.mediaDevices) throw new Error('这个浏览器没有 navigator.mediaDevices');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    log('   ✅ 摄像头就绪 (' + since(t) + ')', 'ok');
+    stream.getTracks().forEach((track) => track.stop());
+    log('   已释放摄像头');
+
+    log('');
+    log('全部通过 —— 说明硬件、模型、权限都没问题，问题在前端接线。', 'ok');
+} catch (err) {
+    log('');
+    log('❌ 失败：' + (err && err.message), 'bad');
+    log('错误名：' + (err && err.name), 'bad');
+    log('堆栈：\n' + ((err && err.stack) || '无'), 'dim');
+}
+</script>
+</body>
+</html>

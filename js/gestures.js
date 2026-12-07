@@ -36,17 +36,33 @@ export function isGestureRunning() {
     return running;
 }
 
+/** 给任何可能永远不 resolve 的 Promise 加个上限，否则按钮会永远卡在「开启中…」。 */
+function withTimeout(promise, ms, label) {
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label + '超过 ' + ms / 1000 + 's')), ms)),
+    ]);
+}
+
 /** 首次调用会下载并初始化模型；之后复用。 */
 async function ensureModel() {
     if (handLandmarker) return true;
 
     try {
-        const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
-        handLandmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
-            runningMode: 'VIDEO',
-            numHands: 1,
-        });
+        // wasm 8.7MB + 模型 7.8MB，慢网下真的要等，所以分两段给状态
+        setStatus('正在加载手势引擎…');
+        const vision = await withTimeout(FilesetResolver.forVisionTasks(WASM_PATH), 45000, '手势引擎');
+
+        setStatus('正在加载手势模型（首次约 9MB）…');
+        handLandmarker = await withTimeout(
+            HandLandmarker.createFromOptions(vision, {
+                baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
+                runningMode: 'VIDEO',
+                numHands: 1,
+            }),
+            60000,
+            '手势模型'
+        );
         return true;
     } catch (err) {
         console.warn('[tree] 手势模型加载失败', err);
@@ -61,36 +77,51 @@ export async function startGestures() {
     video = document.getElementById('webcam');
     const wrapper = document.getElementById('webcam-wrapper');
 
-    setStatus('正在加载手势模型…');
+    // 先把预览框露出来，否则状态文字被 display:none 遮住，
+    // 用户只看到按钮卡在「开启中…」，不知道到底在等什么
+    if (wrapper) wrapper.style.display = 'block';
+
     const ok = await ensureModel();
     if (!ok) {
-        setStatus('手势模型加载失败，用按钮也行');
+        hideWrapper();
+        setStatus('手势加载超时，用按钮也行');
         return false;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
+        hideWrapper();
         setStatus('这个浏览器不支持摄像头，用按钮也行');
         return false;
     }
 
+    setStatus('等待摄像头授权…');
     try {
-        stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
-        });
+        stream = await withTimeout(
+            navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+            }),
+            30000,
+            '摄像头授权'
+        );
     } catch (err) {
         console.warn('[tree] 摄像头不可用', err);
+        hideWrapper();
         setStatus('摄像头没打开，用按钮也行');
         return false;
     }
 
     video.srcObject = stream;
-    if (wrapper) wrapper.style.display = 'block';
+    // 某些浏览器（尤其 iOS）不会自动播，必须显式调用，否则永远没有 loadeddata
+    video.play().catch(() => {});
 
-    // 等真正的视频帧就绪，否则第一帧 detectForVideo 会抛
-    await new Promise((resolve) => {
-        if (video.readyState >= 2) return resolve();
-        video.addEventListener('loadeddata', resolve, { once: true });
-    });
+    // 最多等 6 秒首帧；等不到也继续，predictWebcam 会在 currentTime 变化后才真正开始
+    await Promise.race([
+        new Promise((resolve) => {
+            if (video.readyState >= 2) return resolve();
+            video.addEventListener('loadeddata', resolve, { once: true });
+        }),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+    ]);
 
     running = true;
     lastVideoTime = -1;
@@ -113,11 +144,15 @@ export function stopGestures() {
         video.srcObject = null;
     }
 
-    const wrapper = document.getElementById('webcam-wrapper');
-    if (wrapper) wrapper.style.display = 'none';
+    hideWrapper();
 
     STATE.hand.detected = false;
     setStatus('按键模式');
+}
+
+function hideWrapper() {
+    const wrapper = document.getElementById('webcam-wrapper');
+    if (wrapper) wrapper.style.display = 'none';
 }
 
 function predictWebcam() {

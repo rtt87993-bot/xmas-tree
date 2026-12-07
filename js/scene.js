@@ -37,7 +37,7 @@ export function initScene() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.pixelRatio));
     renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 2.2;
+    renderer.toneMappingExposure = CONFIG.render.exposure;
     container.appendChild(renderer.domElement);
 
     mainGroup = new THREE.Group();
@@ -58,20 +58,20 @@ function setupEnvironment() {
 }
 
 function setupLights() {
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    scene.add(new THREE.AmbientLight(0xffffff, CONFIG.lights.ambient));
 
     const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
     innerLight.position.set(0, 5, 0);
     mainGroup.add(innerLight);
 
-    const spotGold = new THREE.SpotLight(0xffcc66, 1200);
+    const spotGold = new THREE.SpotLight(0xffcc66, CONFIG.lights.gold);
     spotGold.position.set(30, 40, 40);
     spotGold.angle = 0.5;
     spotGold.penumbra = 0.5;
     scene.add(spotGold);
 
     // 蓝色背光，营造月光感
-    const spotBlue = new THREE.SpotLight(0x6688ff, 800);
+    const spotBlue = new THREE.SpotLight(0x6688ff, CONFIG.lights.blue);
     spotBlue.position.set(-30, 20, -30);
     scene.add(spotBlue);
 
@@ -106,11 +106,13 @@ function setupPostProcessing() {
     // 所以低配档是靠降 pixelRatio 和粒子数来省，而不是砍掉辉光。
     const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        1.5, 0.4, 0.85
+        CONFIG.bloom.strength,
+        CONFIG.bloom.radius,
+        CONFIG.bloom.threshold
     );
-    bloomPass.threshold = 0.65;
-    bloomPass.strength = 0.5;
-    bloomPass.radius = 0.4;
+    bloomPass.threshold = CONFIG.bloom.threshold;
+    bloomPass.strength = CONFIG.bloom.strength;
+    bloomPass.radius = CONFIG.bloom.radius;
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));

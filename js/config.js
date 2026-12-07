@@ -31,6 +31,24 @@ export const CONFIG = {
 
     render: {
         // pixelRatio 同样由 applyQuality() 填入
+        // 曝光：原来 2.2，金色高光会直接烧成白块
+        exposure: 1.6,
+    },
+
+    // 辉光：阈值抬到 0.82 之后，只有最亮的星星和金饰边缘会发光，
+    // 普通平面高光不再整体泛光（原来 0.65 时整棵树都在冒光）
+    bloom: {
+        strength: 0.45,
+        radius: 0.45,
+        threshold: 0.82,
+    },
+
+    // 灯光强度。gold 原来 1200，是「某些角度特别刺眼」的元凶：
+    // 树自转时镜面金的反射角扫过灯位，瞬间过曝。
+    lights: {
+        ambient: 0.55,
+        gold: 420,
+        blue: 320,
     },
 
     camera: {

@@ -30,8 +30,10 @@ export function createTree() {
     const mat = {
         gold: new THREE.MeshStandardMaterial({
             color: CONFIG.colors.champagneGold,
-            metalness: 1.0, roughness: 0.1,
-            envMapIntensity: 2.0,
+            // roughness 从 0.1 抬到 0.3：镜面太光滑时，反射角扫过灯位会形成
+            // 一个极小的过曝光斑，就是「某些角度特别刺眼」的来源
+            metalness: 1.0, roughness: 0.3,
+            envMapIntensity: 1.2,
             emissive: 0x443300, emissiveIntensity: 0.3,
         }),
         green: new THREE.MeshStandardMaterial({
@@ -143,8 +145,10 @@ function createStar() {
 
     const material = new THREE.MeshStandardMaterial({
         color: 0xffdd88,
-        emissive: 0xffaa00, emissiveIntensity: 1.0,
-        metalness: 1.0, roughness: 0,
+        // 星星原来是 roughness:0 + emissiveIntensity:1.0，纯镜面 + 全自发光，
+        // 转到正对光源时是一颗白点。略微变糙、降低自发光就柔和了。
+        emissive: 0xffaa00, emissiveIntensity: 0.55,
+        metalness: 1.0, roughness: 0.28,
     });
 
     const star = new THREE.Mesh(geometry, material);

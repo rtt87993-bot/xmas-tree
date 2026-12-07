@@ -6,7 +6,6 @@
  */
 import { STATE } from './config.js';
 import { handleImageUpload } from './photos.js';
-import { saveImage } from './capture.js';
 import { isDemoMode } from './demo.js';
 import { particleSystem } from './particle.js';
 import { startGestures, stopGestures, isGestureRunning } from './gestures.js';
@@ -28,11 +27,20 @@ export function initUI() {
 
     document.getElementById('file-input').addEventListener('change', handleImageUpload);
     document.getElementById('folder-input').addEventListener('change', handleImageUpload);
-    document.getElementById('save-btn').addEventListener('click', onSave);
     document.getElementById('help-btn').addEventListener('click', () => toggleOnboarding(true));
     document.getElementById('onboarding-close').addEventListener('click', () => toggleOnboarding(false));
 
     modeBtn.addEventListener('click', onModeToggle);
+
+    // webkitdirectory 是 Chromium 专有属性，Safari / iOS 全系不支持；
+    // 属性被忽略后这个 input 会退化成普通选文件，在 WKWebView（微信内置浏览器）
+    // 里甚至点不动。与其留个死按钮，不如按能力检测藏掉 —— 只按屏幕宽度判断不够，
+    // iPad 横屏宽度超过 720px 照样会露出来。
+    const folderLabel = document.querySelector('.folder-btn');
+    const folderInput = document.getElementById('folder-input');
+    if (folderLabel && folderInput && !('webkitdirectory' in folderInput)) {
+        folderLabel.style.display = 'none';
+    }
 
     // 事件委托：以后加按钮不用再改这里
     actionBar.addEventListener('click', (e) => {
@@ -112,29 +120,6 @@ function toggleOnboarding(show) {
     } catch {
         // 存不下就算了，下次再弹一遍也不是什么大问题
     }
-}
-
-/* ---------- 保存图片 ---------- */
-
-async function onSave(e) {
-    const btn = e.currentTarget;
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '保存中…';
-
-    let ok = false;
-    try {
-        ok = await saveImage();
-    } catch (err) {
-        console.error('[tree] 保存图片失败', err);
-    }
-
-    btn.textContent = ok ? '已保存' : '保存失败';
-
-    setTimeout(() => {
-        btn.textContent = label;
-        btn.disabled = false;
-    }, 1600);
 }
 
 /* ---------- 快捷键（桌面端可选，不是唯一入口） ---------- */

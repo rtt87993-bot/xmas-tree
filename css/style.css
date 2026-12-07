@@ -410,6 +410,50 @@ input[type='file'] {
     pointer-events: none;
 }
 
+/* ============ 长按保存层（微信 / iOS） ============ */
+#save-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(5, 13, 26, 0.94);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow: auto;
+}
+
+/* display:flex 会盖掉 [hidden] 的 UA 样式，必须显式写回来 */
+#save-overlay[hidden] {
+    display: none;
+}
+
+.save-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-width: 100%;
+}
+
+.save-tip {
+    margin: 0;
+    color: #fceea7;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+#save-preview {
+    max-width: 92vw;
+    max-height: 66vh;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 4px;
+    -webkit-touch-callout: default;
+}
+
 /* ============ 手机端覆盖 ============ */
 @media (max-width: 720px) {
     #ui-layer {

@@ -14,10 +14,11 @@ import { damp } from './utils.js';
  */
 const _tmpScale = new THREE.Vector3();
 const _tmpTarget = new THREE.Vector3();
+const _tmpDir = new THREE.Vector3();
 const _invMatrix = new THREE.Matrix4();
 
-/** FOCUS 模式下被选中照片飞到的位置（世界坐标）。 */
-const FOCUS_WORLD_POS = new THREE.Vector3(0, 2, 35);
+/** FOCUS 模式下照片停在镜头前方多远。 */
+const FOCUS_DISTANCE = 15;
 
 export const particleSystem = [];
 
@@ -95,9 +96,13 @@ export class Particle {
 
         let target;
         if (isFocused) {
-            // 把世界坐标换算回 mainGroup 的局部坐标，这样树怎么转照片都停在镜头前
+            // 位置必须是「相机前方」，不能写死成世界坐标 (0,2,35)：
+            // 客户一旦把视角拖到另一侧，那个点就跑到相机背后，照片直接消失。
+            camera.getWorldDirection(_tmpDir);
+            _tmpTarget.copy(camera.position).addScaledVector(_tmpDir, FOCUS_DISTANCE);
+            // 再换算回 mainGroup 的局部坐标，这样树怎么转照片都钉在镜头前
             _invMatrix.copy(mainGroup.matrixWorld).invert();
-            target = _tmpTarget.copy(FOCUS_WORLD_POS).applyMatrix4(_invMatrix);
+            target = _tmpTarget.applyMatrix4(_invMatrix);
         } else if (mode === 'SCATTER' || mode === 'FOCUS') {
             target = this.posScatter;
         } else {

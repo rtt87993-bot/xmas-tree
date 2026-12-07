@@ -51,16 +51,58 @@ export async function saveImage() {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
     const filename = `christmas-tree-${stamp}.png`;
 
-    // 不能用 `'download' in link` 做特性检测 —— 这个属性在所有浏览器上都存在，
-    // 包括那些会直接忽略它的 iOS Safari，所以分支永远走不到 else。
-    // 只能认平台：iOS 上直接开新标签，让用户长按保存。
-    const opened = isIOS() ? window.open(url, '_blank') : clickDownload(url, filename);
+    // 微信内置浏览器（WKWebView / X5）既不吃 a[download]，也不认 window.open(blob:)，
+    // 点了就是没反应。唯一可靠的路是把图贴到页面上，让用户长按存进相册。
+    if (needsLongPressSave()) {
+        return showLongPressOverlay(url) ? 'overlay' : false;
+    }
+
+    const opened = clickDownload(url, filename);
 
     // 给浏览器一点时间读完 blob 再释放
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 
-    // 弹窗被拦截时如实返回 false，不然界面会显示「已保存」但其实什么也没发生
-    return Boolean(opened);
+    return opened ? 'saved' : false;
+}
+
+/** iOS 和微信里都不能靠「下载」，只能长按保存。 */
+function needsLongPressSave() {
+    return isIOS() || /MicroMessenger/i.test(navigator.userAgent);
+}
+
+/**
+ * 全屏展示成品图，引导长按保存。
+ * @returns {boolean} 是否成功把图贴出来
+ */
+function showLongPressOverlay(url) {
+    const overlay = document.getElementById('save-overlay');
+    const img = document.getElementById('save-preview');
+    const closeBtn = document.getElementById('save-close');
+
+    // 结构缺失时退回新标签页，聊胜于无
+    if (!overlay || !img || !closeBtn) {
+        window.open(url, '_blank');
+        return true;
+    }
+
+    img.src = url;
+    overlay.hidden = false;
+
+    const cleanup = () => {
+        overlay.hidden = true;
+        img.removeAttribute('src');
+        URL.revokeObjectURL(url);
+        closeBtn.removeEventListener('click', cleanup);
+        overlay.removeEventListener('click', onBackdrop);
+    };
+    const onBackdrop = (e) => {
+        if (e.target === overlay) cleanup();
+    };
+
+    closeBtn.addEventListener('click', cleanup);
+    overlay.addEventListener('click', onBackdrop);
+
+    return true;
 }
 
 function clickDownload(url, filename) {

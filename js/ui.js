@@ -8,29 +8,24 @@ import { STATE } from './config.js';
 import { handleImageUpload } from './photos.js';
 import { isDemoMode } from './demo.js';
 import { particleSystem } from './particle.js';
-import { startGestures, stopGestures, isGestureRunning } from './gestures.js';
 
 const SEEN_KEY = 'grand-luxury-tree:onboarded';
 
 let statusEl = null;
 let debugEl = null;
 let onboardingEl = null;
-let modeBtn = null;
 let actionBar = null;
 
 export function initUI() {
     statusEl = document.getElementById('status-info');
     debugEl = document.getElementById('debug-info');
     onboardingEl = document.getElementById('onboarding');
-    modeBtn = document.getElementById('mode-btn');
     actionBar = document.getElementById('action-bar');
 
     document.getElementById('file-input').addEventListener('change', handleImageUpload);
     document.getElementById('folder-input').addEventListener('change', handleImageUpload);
     document.getElementById('help-btn').addEventListener('click', () => toggleOnboarding(true));
     document.getElementById('onboarding-close').addEventListener('click', () => toggleOnboarding(false));
-
-    modeBtn.addEventListener('click', onModeToggle);
 
     // webkitdirectory 是 Chromium 专有属性，Safari / iOS 全系不支持；
     // 属性被忽略后这个 input 会退化成普通选文件，在 WKWebView（微信内置浏览器）
@@ -76,40 +71,6 @@ function syncModeButtons() {
     if (!actionBar) return;
     for (const btn of actionBar.querySelectorAll('button[data-mode]')) {
         btn.classList.toggle('is-active', btn.dataset.mode === STATE.mode);
-    }
-}
-
-/* ---------- 手势开关 ---------- */
-
-async function onModeToggle() {
-    if (isGestureRunning()) {
-        stopGestures();
-        modeBtn.textContent = '✋ 手势模式';
-        modeBtn.classList.remove('is-on');
-        return;
-    }
-
-    modeBtn.textContent = '开启中…';
-    modeBtn.disabled = true;
-
-    let res = { ok: false, reason: '未知错误' };
-    try {
-        res = await startGestures();
-    } catch (err) {
-        console.error('[tree] 开启手势异常', err);
-        res = { ok: false, reason: '异常：' + (err?.message || err) };
-    }
-
-    modeBtn.disabled = false;
-
-    if (res.ok) {
-        modeBtn.textContent = '关闭手势';
-        modeBtn.classList.add('is-on');
-    } else {
-        modeBtn.textContent = '✋ 手势模式';
-        modeBtn.classList.remove('is-on');
-        // 之前只把原因写进 104×78 的小预览框，手机上根本看不见
-        showToast(res.reason || '手势开启失败');
     }
 }
 

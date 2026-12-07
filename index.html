@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grand Luxury Tree · 手势控制 3D 圣诞树</title>
-    <meta name="description" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。">
+    <title>Grand Luxury Tree · 会动的 3D 粒子圣诞树</title>
+    <meta name="description" content="一棵由几千颗粒子组成的圣诞树，挂上你的照片，点一下就能炸成星云。">
     <meta name="theme-color" content="#050d1a">
 
     <!-- 分享到社交平台时的预览卡片 -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Grand Luxury Tree · 手势控制 3D 圣诞树">
-    <meta property="og:description" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
+    <meta property="og:title" content="Grand Luxury Tree · 会动的 3D 粒子圣诞树">
+    <meta property="og:description" content="把你们的照片挂上这棵粒子圣诞树，点一下让它炸成星云。手机点开就能玩。">
     <meta property="og:url" content="https://rtt87993-bot.github.io/xmas-tree/">
     <meta property="og:image" content="https://rtt87993-bot.github.io/xmas-tree/assets/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -45,8 +45,6 @@
         <p id="subtitle" hidden></p>
 
         <div class="controls-wrapper">
-            <button class="upload-btn" id="mode-btn" type="button">✋ 手势模式</button>
-
             <div class="btn-group">
                 <label class="upload-btn folder-btn">
                     选择文件夹
@@ -75,38 +73,32 @@
         <button type="button" data-mode="FOCUS">看照片</button>
     </div>
 
-    <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
+    <!-- 首次进入的引导：先说清楚怎么玩，不然用户只能自己瞎点 -->
     <div id="onboarding" hidden>
         <div class="onboarding-card">
             <h2>一棵会听你话的圣诞树</h2>
             <ul class="gesture-list">
                 <li>
                     <span class="gesture-emoji">👆</span>
-                    <strong>按键模式（默认）</strong>
-                    <span>点屏幕下方的按钮：聚成树 / 炸星云 / 看照片</span>
-                </li>
-                <li>
-                    <span class="gesture-emoji">✋</span>
-                    <strong>手势模式</strong>
-                    <span>点右上角开摄像头，对着它握拳、张手、捏合</span>
+                    <strong>点按钮</strong>
+                    <span>屏幕下方：聚成树 / 炸星云 / 看照片</span>
                 </li>
                 <li>
                     <span class="gesture-emoji">🖼️</span>
                     <strong>挂上照片</strong>
                     <span>点「选择照片」，回忆会变成金色相框飘在树上</span>
                 </li>
+                <li>
+                    <span class="gesture-emoji">🖐️</span>
+                    <strong>拖动转视角</strong>
+                    <span>按住拖动可以转，双指捏合可以放大</span>
+                </li>
             </ul>
             <p class="onboarding-note">
-                摄像头默认关闭，随时可以打开或关掉。拖拽旋转、双指缩放一直可用。
+                不需要摄像头，也不会要求任何权限。
             </p>
             <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
         </div>
-    </div>
-
-    <div id="webcam-wrapper">
-        <video id="webcam" autoplay playsinline muted></video>
-        <div id="debug-info">—</div>
-        <div id="status-info">按键模式</div>
     </div>
 
     <div id="toast" hidden></div>

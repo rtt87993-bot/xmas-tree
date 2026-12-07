@@ -1,6 +1,6 @@
 # Grand Luxury Tree · 定制版
 
-手势控制的 3D 粒子圣诞树：上传照片，挥挥手，粒子聚成树、散开成星云。
+3D 粒子圣诞树：挂上照片，点一下让它炸成星云。
 
 - 在线体验：<https://rtt87993-bot.github.io/xmas-tree/?c=demo>
   （一定要带 `?c=demo`；直接打开根目录是没有照片的空树）

@@ -11,7 +11,7 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import { CONFIG, STATE } from './config.js';
 import { particleSystem } from './particle.js';
-import { setStatus, setDebug } from './ui.js';
+import { setStatus, setDebug, showToast } from './ui.js';
 
 const WASM_PATH = './vendor/mediapipe/wasm';
 const MODEL_PATH = './vendor/models/hand_landmarker.task';
@@ -44,26 +44,52 @@ function withTimeout(promise, ms, label) {
     ]);
 }
 
+let tickTimer = null;
+
+/** 加载期间每秒刷新一次「已等待 Ns」，否则用户分不清是在下载还是卡死。 */
+function startTick(label) {
+    stopTick();
+    const t0 = performance.now();
+    const paint = () => {
+        const s = Math.round((performance.now() - t0) / 1000);
+        setStatus(`${label}（已等待 ${s}s）`);
+    };
+    paint();
+    tickTimer = setInterval(paint, 1000);
+}
+
+function stopTick() {
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = null;
+}
+
 /** 首次调用会下载并初始化模型；之后复用。 */
 async function ensureModel() {
     if (handLandmarker) return { ok: true };
 
     try {
-        setStatus('正在加载手势引擎…');
-        const vision = await withTimeout(FilesetResolver.forVisionTasks(WASM_PATH), 45000, '手势引擎');
+        // 首次要下 8MB 左右，先把预期讲清楚，免得用户以为卡死了
+        showToast('首次加载手势模型约 8MB，建议连 WiFi，大约需 1 分钟', 6000);
 
-        setStatus('正在加载手势模型（首次约 9MB）…');
+        startTick('正在加载手势引擎');
+        const vision = await withTimeout(FilesetResolver.forVisionTasks(WASM_PATH), 60000, '手势引擎');
+
+        // 模型 7.8MB（gzip 后 5.9MB），国内移动网络下 40–90 秒很常见，
+        // 原来的 40 秒上限会把「慢」误判成「坏」
+        startTick('正在加载手势模型 · 首次约 8MB');
         try {
-            handLandmarker = await withTimeout(createLandmarker(vision, 'GPU'), 40000, 'GPU 模式');
+            handLandmarker = await withTimeout(createLandmarker(vision, 'GPU'), 120000, 'GPU 模式');
         } catch (gpuErr) {
-            // 移动端 GPU delegate 失败很常见（驱动/WebGL2 限制），
-            // 原来没有回退，就直接「点了没反应」。改用 CPU 通常能起来。
+            // 移动端 GPU delegate 失败很常见（驱动/WebGL2 限制），回退 CPU
             console.warn('[tree] GPU 模式失败，回退 CPU', gpuErr);
-            setStatus('GPU 不可用，改用 CPU 加载…');
+            startTick('GPU 不可用，改用 CPU 加载');
             handLandmarker = await withTimeout(createLandmarker(vision, 'CPU'), 60000, 'CPU 模式');
         }
+
+        stopTick();
         return { ok: true };
     } catch (err) {
+        stopTick();
         console.warn('[tree] 手势模型加载失败', err);
         return { ok: false, reason: '模型加载失败：' + (err?.message || '未知错误') };
     }

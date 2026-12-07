@@ -11,8 +11,12 @@ import { initGestures } from './gestures.js';
 import { initUI, hideLoader, setStatus } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
 import { particleSystem } from './particle.js';
+import { initPersonal } from './personal.js';
 
-function boot() {
+async function boot() {
+    // 先套用客户配置：标题要在 UI 出现前就位，否则会闪一下默认文案
+    await initPersonal();
+
     const tier = applyQuality();
     console.info(
         `[tree] 画质档位：${tier}（装饰物 ${CONFIG.particles.count} / 金尘 ${CONFIG.particles.dustCount} / 雪花 ${CONFIG.particles.snowCount}）` +

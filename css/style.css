@@ -360,3 +360,17 @@ input[type='file'] {
 @media (prefers-reduced-motion: reduce) {
     #onboarding { animation: none; }
 }
+
+/* ============ 客户副标题（链接带 ?c= 时才出现） ============ */
+#subtitle {
+    margin: 14px 0 0;
+    color: rgba(212, 175, 55, 0.78);
+    font-size: clamp(11px, 1.6vw, 15px);
+    letter-spacing: 3px;
+    text-align: center;
+    text-shadow: 0 0 24px rgba(252, 238, 167, 0.25);
+}
+
+#subtitle[hidden] {
+    display: none;
+}

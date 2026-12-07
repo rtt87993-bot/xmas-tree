@@ -34,6 +34,26 @@ node serve.mjs 8000
 | 配色、粒子数、手势阈值 | `js/config.js` |
 | 导出图标题 / 水印 | `js/capture.js` 的 `TITLE` / `WATERMARK` |
 
+## 每单定制（`?c=<订单号>`）
+
+代码只存一份，每单只加一个 `clients/<订单号>/` 目录：
+
+```
+clients/demo/
+  data.json      { "title": "…", "subtitle": "…", "photos": ["p1.jpg"] }
+  p1.jpg …
+```
+
+访问 `?c=demo` 即加载该目录的标题和照片；不带参数时是默认模板。
+
+生成一单：
+
+```powershell
+.\tools\new-order.ps1 -To "小雨" -Subtitle "在一起的第 3 年" -Photos "D:\订单\小雨\*.jpg"
+```
+
+它会建目录、把照片压到长边 900 转 JPEG、写好 `data.json`，并打印交付链接。详见仓库外的 `ORDER.md`。
+
 ## 许可与致谢
 
 本项目基于开源项目 **Grand Luxury Tree**（作者 Pan Wang，MIT License）二次开发与定制。

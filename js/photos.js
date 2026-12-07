@@ -6,6 +6,7 @@ import { CONFIG } from './config.js';
 import { mainGroup } from './scene.js';
 import { Particle, particleSystem } from './particle.js';
 import { createPlaceholderTexture } from './utils.js';
+import { getClient } from './personal.js';
 
 /**
  * 黄金角。照片沿螺旋排布时只按高度算角度会退化：
@@ -46,7 +47,7 @@ export async function loadInitialPhotos() {
     const local = await readManifest();
 
     if (local.length) {
-        await Promise.all(local.map((name) => loadPhoto(`./images/${name}`)));
+        await Promise.all(local.map((url) => loadPhoto(url)));
     } else {
         await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url)));
     }
@@ -61,11 +62,21 @@ export async function loadInitialPhotos() {
 }
 
 async function readManifest() {
+    // 客户专属配置优先：带 ?c=<编号> 时，照片来自 clients/<编号>/
+    const client = getClient();
+    if (client.photos && client.photos.length) {
+        return client.photos
+            .filter((n) => typeof n === 'string')
+            .map((n) => client.base + n);
+    }
+
     try {
         const res = await fetch(CONFIG.preload.manifest, { cache: 'no-cache' });
         if (!res.ok) return [];
         const list = await res.json();
-        return Array.isArray(list) ? list.filter((n) => typeof n === 'string') : [];
+        return Array.isArray(list)
+            ? list.filter((n) => typeof n === 'string').map((n) => `./images/${n}`)
+            : [];
     } catch {
         // 没有 manifest 是完全正常的情况，不值得打扰用户
         return [];

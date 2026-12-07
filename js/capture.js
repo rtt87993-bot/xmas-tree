@@ -5,6 +5,7 @@
  * 用系统截图拍到一堆按钮，不如直接给一张干净的、带标题的成品图。
  */
 import { composer, renderer } from './scene.js';
+import { getClient } from './personal.js';
 
 const TITLE = 'Merry Christmas';
 const WATERMARK = ''; // 留空 = 成品图不带任何水印；想打自己品牌就填这里（会小字印在右下角）
@@ -74,7 +75,7 @@ function drawTitle(ctx, width, height) {
     gradient.addColorStop(0, '#ffffff');
     gradient.addColorStop(1, '#eebb66');
     ctx.fillStyle = gradient;
-    ctx.fillText(TITLE, width / 2, (60 + 52) * scale);
+    ctx.fillText(getClient().title || TITLE, width / 2, (60 + 52) * scale);
 
     ctx.shadowBlur = 0;
     ctx.letterSpacing = '0px';

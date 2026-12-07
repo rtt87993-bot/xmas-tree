@@ -46,33 +46,40 @@ function withTimeout(promise, ms, label) {
 
 /** 首次调用会下载并初始化模型；之后复用。 */
 async function ensureModel() {
-    if (handLandmarker) return true;
+    if (handLandmarker) return { ok: true };
 
     try {
-        // wasm 8.7MB + 模型 7.8MB，慢网下真的要等，所以分两段给状态
         setStatus('正在加载手势引擎…');
         const vision = await withTimeout(FilesetResolver.forVisionTasks(WASM_PATH), 45000, '手势引擎');
 
         setStatus('正在加载手势模型（首次约 9MB）…');
-        handLandmarker = await withTimeout(
-            HandLandmarker.createFromOptions(vision, {
-                baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
-                runningMode: 'VIDEO',
-                numHands: 1,
-            }),
-            60000,
-            '手势模型'
-        );
-        return true;
+        try {
+            handLandmarker = await withTimeout(createLandmarker(vision, 'GPU'), 40000, 'GPU 模式');
+        } catch (gpuErr) {
+            // 移动端 GPU delegate 失败很常见（驱动/WebGL2 限制），
+            // 原来没有回退，就直接「点了没反应」。改用 CPU 通常能起来。
+            console.warn('[tree] GPU 模式失败，回退 CPU', gpuErr);
+            setStatus('GPU 不可用，改用 CPU 加载…');
+            handLandmarker = await withTimeout(createLandmarker(vision, 'CPU'), 60000, 'CPU 模式');
+        }
+        return { ok: true };
     } catch (err) {
         console.warn('[tree] 手势模型加载失败', err);
-        return false;
+        return { ok: false, reason: '模型加载失败：' + (err?.message || '未知错误') };
     }
 }
 
-/** @returns {Promise<boolean>} 手势是否成功启用 */
+function createLandmarker(vision, delegate) {
+    return HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL_PATH, delegate },
+        runningMode: 'VIDEO',
+        numHands: 1,
+    });
+}
+
+/** @returns {Promise<{ok: boolean, reason?: string}>} */
 export async function startGestures() {
-    if (running) return true;
+    if (running) return { ok: true };
 
     video = document.getElementById('webcam');
     const wrapper = document.getElementById('webcam-wrapper');
@@ -81,17 +88,15 @@ export async function startGestures() {
     // 用户只看到按钮卡在「开启中…」，不知道到底在等什么
     if (wrapper) wrapper.style.display = 'block';
 
-    const ok = await ensureModel();
-    if (!ok) {
+    const model = await ensureModel();
+    if (!model.ok) {
         hideWrapper();
-        setStatus('手势加载超时，用按钮也行');
-        return false;
+        return { ok: false, reason: model.reason };
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
         hideWrapper();
-        setStatus('这个浏览器不支持摄像头，用按钮也行');
-        return false;
+        return { ok: false, reason: '这个浏览器不支持摄像头' };
     }
 
     setStatus('等待摄像头授权…');
@@ -106,8 +111,14 @@ export async function startGestures() {
     } catch (err) {
         console.warn('[tree] 摄像头不可用', err);
         hideWrapper();
-        setStatus('摄像头没打开，用按钮也行');
-        return false;
+        const name = err?.name || '';
+        const reason =
+            name === 'NotAllowedError'
+                ? '摄像头被拒绝：在浏览器设置里允许本页面使用摄像头'
+                : name === 'NotFoundError'
+                  ? '没找到摄像头设备'
+                  : '摄像头打开失败：' + (err?.message || name || '未知错误');
+        return { ok: false, reason };
     }
 
     video.srcObject = stream;
@@ -129,7 +140,7 @@ export async function startGestures() {
     setStatus('摄像头已开启，伸手试试');
     predictWebcam();
 
-    return true;
+    return { ok: true };
 }
 
 /** 关掉手势并释放摄像头。 */

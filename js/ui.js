@@ -92,11 +92,41 @@ async function onModeToggle() {
     modeBtn.textContent = '开启中…';
     modeBtn.disabled = true;
 
-    const ok = await startGestures();
+    let res = { ok: false, reason: '未知错误' };
+    try {
+        res = await startGestures();
+    } catch (err) {
+        console.error('[tree] 开启手势异常', err);
+        res = { ok: false, reason: '异常：' + (err?.message || err) };
+    }
 
     modeBtn.disabled = false;
-    modeBtn.textContent = ok ? '关闭手势' : '✋ 手势模式';
-    modeBtn.classList.toggle('is-on', ok);
+
+    if (res.ok) {
+        modeBtn.textContent = '关闭手势';
+        modeBtn.classList.add('is-on');
+    } else {
+        modeBtn.textContent = '✋ 手势模式';
+        modeBtn.classList.remove('is-on');
+        // 之前只把原因写进 104×78 的小预览框，手机上根本看不见
+        showToast(res.reason || '手势开启失败');
+    }
+}
+
+/* ---------- 轻提示 ---------- */
+
+let toastTimer = null;
+
+/** 屏幕上弹一条 3 秒的提示，用于报错这类必须被看见的信息。 */
+export function showToast(text, ms = 6000) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        el.hidden = true;
+    }, ms);
 }
 
 /* ---------- 首次引导 ---------- */

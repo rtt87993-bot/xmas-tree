@@ -5,9 +5,9 @@ import { CONFIG, STATE, applyQuality } from './config.js';
 import { initScene, composer, controls, mainGroup, clock } from './scene.js';
 import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
-import { initPhotos, loadInitialPhotos } from './photos.js';
+import { initPhotos, loadInitialPhotos, photoCount } from './photos.js';
 import { updateParticles } from './particle.js';
-import { initUI, hideLoader, setStatus } from './ui.js';
+import { initUI, hideLoader, setStatus, showToast } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
 import { particleSystem } from './particle.js';
 import { initPersonal } from './personal.js';
@@ -37,7 +37,12 @@ async function boot() {
     animate();
     hideLoader();
 
-    loadInitialPhotos();
+    loadInitialPhotos().then(() => {
+        // 没有照片时给一句明确指引，而不是挂一排长得像照片的空框
+        if (photoCount() === 0 && !isDemoMode()) {
+            showToast('还没有照片，点右上角「选择照片」挂上你们的回忆', 8000);
+        }
+    });
 }
 
 /** 随机挑一张照片作为 FOCUS 目标。 */

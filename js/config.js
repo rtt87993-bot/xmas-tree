@@ -60,7 +60,9 @@ export const CONFIG = {
     photos: {
         maxCount: 120,           // 上限，防止选中一个上千张的文件夹后显存爆掉
         loops: 3,                // 照片沿树身螺旋绕几圈
-        placeholderCount: 5,     // 一张照片都加载不到时挂几张占位图
+        // 一张照片都没有时不再挂假框：占位框是金边的拍立得，看着跟真照片一样，
+        // 客户会以为树上已经挂了十几张图。改为空树 + 一句提示。
+        placeholderCount: 0,
     },
 
     preload: {

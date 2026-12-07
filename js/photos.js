@@ -54,6 +54,9 @@ export async function loadInitialPhotos() {
         await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url)));
     }
 
+    // 控制台留一条计数：客户反馈「怎么多出几张图」时，一眼能看出是清单问题还是缓存
+    console.info(`[tree] 照片加载：成功 ${photoCount()} 张（清单 ${local.length} 张）`);
+
     // 一张都没加载成功（离线、或者外链图床挂了）就用本地生成的占位图兜底
     if (photoCount() === 0) {
         console.info('[tree] 未加载到任何照片，已挂上占位图。把照片放进 ./images/ 并列进 manifest.json 即可替换。');

@@ -2,7 +2,8 @@
 
 手势控制的 3D 粒子圣诞树：上传照片，挥挥手，粒子聚成树、散开成星云。
 
-- 在线体验：<https://rtt87993-bot.github.io/xmas-tree/>
+- 在线体验：<https://rtt87993-bot.github.io/xmas-tree/?c=demo>
+  （一定要带 `?c=demo`；直接打开根目录是没有照片的空树）
 - 演示模式：`?demo=1`（自动循环、隐藏 UI，适合录屏和投大屏）
 - 画质指定：`?quality=high|medium|low`
 

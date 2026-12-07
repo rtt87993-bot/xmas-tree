@@ -52,12 +52,10 @@ export const CONFIG = {
          */
         manifest: './images/manifest.json',
 
-        // 没有任何本地照片时的兜底示例图（来自 Unsplash）
-        fallbackImages: [
-            'https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=600',
-            'https://images.unsplash.com/photo-1576919228236-a097c32a5cd4?q=80&w=600',
-            'https://images.unsplash.com/photo-1512389142860-9c449e58a543?q=80&w=600',
-        ],
+        // 刻意留空：原来是 3 张 Unsplash 外链，一是国内打不开，二是跨域图片会把
+        // canvas 标记为「被污染」，导致「保存图片」直接抛 SecurityError。
+        // 一张照片都没有时，loadInitialPhotos() 会用本地生成的占位图兜底。
+        fallbackImages: [],
     },
 
     gestures: {

@@ -158,6 +158,7 @@ input[type='file'] {
     pointer-events: none;
     z-index: 50;
     background: #000;
+    display: none; /* 默认关闭，点「手势模式」后由 JS 打开 */
     transition: opacity 0.5s ease;
 }
 
@@ -230,27 +231,8 @@ input[type='file'] {
 }
 
 /* ============ 小屏适配 ============ */
-@media (max-width: 720px) {
-    .controls-wrapper {
-        top: auto;
-        bottom: 20px;
-        right: 20px;
-        left: 20px;
-        align-items: stretch;
-    }
-
-    .btn-group { justify-content: stretch; }
-    .upload-btn { flex: 1; }
-    .hint-text { text-align: center; }
-
-    #webcam-wrapper {
-        width: 140px;
-        height: 105px;
-        bottom: auto;
-        top: 20px;
-        left: 20px;
-    }
-}
+/* 小屏适配见文件末尾的「手机端覆盖」——那份是后来的唯一来源，
+   旧的这段会把控件挤到底部并和 #action-bar 打架，已移除。 */
 
 /* ============ 首次引导 ============ */
 #onboarding {
@@ -373,4 +355,116 @@ input[type='file'] {
 
 #subtitle[hidden] {
     display: none;
+}
+
+/* ============ 手机主控按钮（屏幕底部） ============ */
+#action-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+}
+
+#action-bar button {
+    pointer-events: auto;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: rgba(10, 16, 28, 0.72);
+    backdrop-filter: blur(10px);
+    color: #d4af37;
+    font-size: 13px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s, box-shadow 0.25s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#action-bar button.is-active {
+    background: #d4af37;
+    color: #050d1a;
+    border-color: #d4af37;
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.45);
+}
+
+#action-bar button:active {
+    transform: scale(0.96);
+}
+
+/* 手势模式开启中的状态 */
+.upload-btn.is-on {
+    background: rgba(212, 175, 55, 0.18);
+    border-color: #d4af37;
+    color: #fceea7;
+}
+
+/* H 键隐藏界面时，底部按钮也要一起消失 */
+.ui-hidden-all #action-bar {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ============ 手机端覆盖 ============ */
+@media (max-width: 720px) {
+    #ui-layer {
+        padding-top: 16px;
+    }
+
+    .controls-wrapper {
+        top: 12px;
+        right: 12px;
+        gap: 6px;
+    }
+
+    .btn-group {
+        gap: 6px;
+    }
+
+    .upload-btn {
+        min-width: 0;
+        padding: 8px 12px;
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    /* 手机上 webkitdirectory 无效，这个按钮点了也没用 */
+    .folder-btn {
+        display: none;
+    }
+
+    .hint-text {
+        display: none;
+    }
+
+    h1 {
+        font-size: clamp(24px, 8vw, 40px);
+        letter-spacing: 4px;
+    }
+
+    #webcam-wrapper {
+        width: 104px;
+        height: 78px;
+        bottom: 104px;
+        top: auto;
+        left: 12px;
+    }
+
+    #action-bar {
+        gap: 8px;
+        padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #action-bar button {
+        flex: 1;
+        max-width: 130px;
+        padding: 14px 8px;
+        font-size: 13px;
+        letter-spacing: 1px;
+    }
 }

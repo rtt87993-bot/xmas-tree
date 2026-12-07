@@ -35,7 +35,7 @@
 
     <div id="loader">
         <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
+        <div class="loader-text">正在点亮回忆</div>
     </div>
 
     <div id="canvas-container"></div>
@@ -45,51 +45,60 @@
         <p id="subtitle" hidden></p>
 
         <div class="controls-wrapper">
+            <button class="upload-btn" id="mode-btn" type="button">✋ 手势模式</button>
+
             <div class="btn-group">
-                <label class="upload-btn">
-                    Select Folder
+                <label class="upload-btn folder-btn">
+                    选择文件夹
                     <input type="file" id="folder-input" webkitdirectory directory multiple>
                 </label>
 
                 <label class="upload-btn">
-                    Select Files
+                    选择照片
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
             </div>
             <div class="btn-group">
-                <button class="upload-btn" id="save-btn" type="button">Save Image</button>
-                <button class="upload-btn" id="help-btn" type="button">Controls</button>
+                <button class="upload-btn" id="save-btn" type="button">保存图片</button>
+                <button class="upload-btn" id="help-btn" type="button">玩法</button>
             </div>
             <p class="hint-text">
                 拖拽旋转 · 滚轮缩放<br>
-                H 隐藏界面 · T 聚成树 · S 散开 · D 调试
+                键盘：H 隐藏界面 · T 聚成树 · S 散开
             </p>
         </div>
+    </div>
+
+    <!-- 手机端主控：键盘在手机上不存在，必须给屏幕按钮 -->
+    <div id="action-bar">
+        <button type="button" data-mode="TREE">聚成树</button>
+        <button type="button" data-mode="SCATTER">炸星云</button>
+        <button type="button" data-mode="FOCUS">看照片</button>
     </div>
 
     <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
     <div id="onboarding" hidden>
         <div class="onboarding-card">
-            <h2>用手势控制这棵树</h2>
+            <h2>一棵会听你话的圣诞树</h2>
             <ul class="gesture-list">
                 <li>
-                    <span class="gesture-emoji">✊</span>
-                    <strong>握拳</strong>
-                    <span>粒子聚合成圣诞树</span>
+                    <span class="gesture-emoji">👆</span>
+                    <strong>按键模式（默认）</strong>
+                    <span>点屏幕下方的按钮：聚成树 / 炸星云 / 看照片</span>
                 </li>
                 <li>
-                    <span class="gesture-emoji">🖐️</span>
-                    <strong>张开手掌</strong>
-                    <span>炸裂成星云，左右移动手掌转动视角</span>
+                    <span class="gesture-emoji">✋</span>
+                    <strong>手势模式</strong>
+                    <span>点右上角开摄像头，对着它握拳、张手、捏合</span>
                 </li>
                 <li>
-                    <span class="gesture-emoji">🤏</span>
-                    <strong>捏合手指</strong>
-                    <span>随机抓一张照片放大到眼前</span>
+                    <span class="gesture-emoji">🖼️</span>
+                    <strong>挂上照片</strong>
+                    <span>点「选择照片」，回忆会变成金色相框飘在树上</span>
                 </li>
             </ul>
             <p class="onboarding-note">
-                没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd>T</kbd> / <kbd>S</kbd> 切换形态。
+                摄像头默认关闭，随时可以打开或关掉。拖拽旋转、双指缩放一直可用。
             </p>
             <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
         </div>
@@ -98,7 +107,7 @@
     <div id="webcam-wrapper">
         <video id="webcam" autoplay playsinline muted></video>
         <div id="debug-info">—</div>
-        <div id="status-info">Initializing…</div>
+        <div id="status-info">按键模式</div>
     </div>
 
     <script type="module" src="js/main.js"></script>

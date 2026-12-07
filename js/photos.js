@@ -17,6 +17,8 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 const photoMeshGroup = new THREE.Group();
 const textureLoader = new THREE.TextureLoader();
+// 万一哪天又用了外链图，带上 CORS 头才不会污染 canvas（否则「保存图片」必挂）
+textureLoader.setCrossOrigin('anonymous');
 
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);

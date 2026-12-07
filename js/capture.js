@@ -19,15 +19,32 @@ export async function saveImage() {
     // WebGL 默认会在合成后清空绘制缓冲，所以必须在同一个任务里先重绘再取像素
     composer.render();
 
+    // 高 DPR 屏上 gl.width 可能是 4K 甚至更大，超大画布在部分设备上 toBlob 会失败
+    const MAX_PIXELS = 16_000_000;
+    const rawPixels = gl.width * gl.height;
+    const shrink = rawPixels > MAX_PIXELS ? Math.sqrt(MAX_PIXELS / rawPixels) : 1;
+
     const canvas = document.createElement('canvas');
-    canvas.width = gl.width;
-    canvas.height = gl.height;
+    canvas.width = Math.max(1, Math.round(gl.width * shrink));
+    canvas.height = Math.max(1, Math.round(gl.height * shrink));
     const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        console.warn('[tree] 拿不到 2D 上下文，无法导出');
+        return false;
+    }
 
-    ctx.drawImage(gl, 0, 0);
-    drawTitle(ctx, canvas.width, canvas.height);
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    let blob = null;
+    try {
+        // 必须先重绘再取像素：WebGL 默认在合成后清空绘制缓冲
+        composer.render();
+        ctx.drawImage(gl, 0, 0, canvas.width, canvas.height);
+        drawTitle(ctx, canvas.width, canvas.height);
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    } catch (err) {
+        // 画布被跨域图片污染时会抛 SecurityError —— 到这里说明图源有问题
+        console.error('[tree] 画布无法导出（多半是跨域图片污染）', err);
+        return false;
+    }
     if (!blob) return false;
 
     const url = URL.createObjectURL(blob);
